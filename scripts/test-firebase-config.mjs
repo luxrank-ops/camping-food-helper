@@ -1,4 +1,5 @@
-// 실제 자격 증명이나 네트워크 없이 Firebase 배포 설정과 워크플로 연결을 검사한다.
+// 실제 자격 증명이나 네트워크 없이 Firebase 서비스 계정 설정 검사를 검증한다.
+// (Firebase Hosting 자동 배포 워크플로는 2026-12-05 제거되어 워크플로 검사는 없다.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
@@ -160,24 +161,4 @@ test('Firebase CLI: 누락·손상된 시크릿은 오류 annotation과 실패 �
     assert.ok(!run.output.includes('ready=true'));
     assert.ok(!(run.stdout + run.stderr + run.summary).includes('DO_NOT_PRINT_THIS'));
   }
-});
-
-test('Firebase 워크플로: live·PR 양쪽 액션에 검증한 프로젝트 ID를 연결한다', () => {
-  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/firebase-deploy.yml'), 'utf8');
-  assert.match(workflow, /FIREBASE_PROJECT_ID: \$\{\{ secrets\.FIREBASE_PROJECT_ID \}\}/);
-  assert.match(workflow, /run: npm run check:firebase/);
-  assert.equal((workflow.match(/projectId: \$\{\{ steps\.firebase_config\.outputs\.project_id \}\}/g) || []).length, 2);
-  assert.equal((workflow.match(/if: steps\.firebase_config\.outputs\.ready == 'true'/g) || []).length, 2);
-});
-
-test('Firebase 워크플로: main 외 live 배포와 fork·Dependabot 프리뷰 배포를 차단한다', () => {
-  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/firebase-deploy.yml'), 'utf8');
-  const live = workflow.slice(workflow.indexOf('id: deploy_live'), workflow.indexOf('id: deploy_preview'));
-  assert.match(live, /github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
-  const preflight = workflow.slice(workflow.indexOf('id: firebase_config'), workflow.indexOf('run: npm run check:firebase'));
-  assert.match(preflight, /github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
-  assert.match(preflight, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
-  assert.match(preflight, /github\.actor != 'dependabot\[bot\]'/);
-  assert.match(preflight, /FIREBASE_ALLOW_MISSING: \$\{\{ github\.event_name == 'pull_request' \}\}/);
-  assert.ok(!workflow.includes('pull_request_target'), '자격 증명 없는 PR에서 권한을 높이지 않아야 한다');
 });
