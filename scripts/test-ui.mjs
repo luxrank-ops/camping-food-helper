@@ -191,3 +191,16 @@ test('내비게이션 개편: 하단 탭 5개 + 전체메뉴 시트 + 상단 전
   assert.match(html, /if\(a==='jump'\)\{[\s\S]{0,160}scrollIntoView/, 'jump 액션이 목표를 부드럽게 스크롤해야 한다');
   assertLegacyEntry();
 });
+
+test('PWA: service worker is registered, shipped and never caches /api', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /navigator\.serviceWorker\.register\('\/sw\.js'\)/);
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /startsWith\('\/api\/'\)\) return;/);
+  const build = fs.readFileSync(new URL('./build-hosting.mjs', import.meta.url), 'utf8');
+  assert.match(build, /'sw\.js'/);
+  const manifest = JSON.parse(fs.readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+  assert.ok(manifest.icons.some((i) => i.purpose === 'maskable'));
+  assert.ok(manifest.shortcuts.length >= 3);
+  assert.match(html, /class="skip-link" href="#app"/);
+});
