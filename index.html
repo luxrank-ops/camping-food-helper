@@ -857,6 +857,19 @@ details li{margin-bottom:8px}
 .quick-btn:active{transform:scale(.96)}
 .quick-btn .emoji{font-size:20px;line-height:1}
 .quick-btn .qb-lab{display:block;word-break:keep-all}
+/* 2026-12 벤토 레이아웃: 첫 칸(오늘 메뉴 추천)을 2×2 큰 타일로, 나머지는 작은 타일로.
+   클래스·버튼 수·동작은 그대로라 기존 동선·테스트와 호환된다. */
+.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(64px,auto);gap:8px}
+.quick-btn[data-size="hero"]{grid-row:span 3;align-items:flex-start;justify-content:flex-end;text-align:left;padding:16px 15px;border-radius:22px;gap:7px;background:linear-gradient(155deg,color-mix(in srgb,var(--brand) 26%,var(--surface)),var(--surface) 78%);border-color:color-mix(in srgb,var(--brand) 40%,var(--line))}
+.quick-btn[data-size="hero"] .emoji{font-size:34px}
+.quick-btn[data-size="hero"] .qb-lab{font:400 22px/1.12 var(--font-display);letter-spacing:-.4px}
+.quick-btn .qb-sub{display:block;font:600 11.5px/1.35 var(--font-body);color:var(--muted);word-break:keep-all}
+.quick-btn:not([data-size]){flex-direction:row;justify-content:flex-start;gap:9px;padding:10px 12px;font-size:12.5px;text-align:left}
+@media (hover:hover){.quick-btn:hover{border-color:var(--brand);transform:translateY(-2px)}}
+.quick-btn:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.quick-btn,.quick-btn:hover,.quick-btn:active{transition:none;transform:none}}
+.skip-link{position:absolute;left:12px;top:-60px;z-index:9999;background:var(--brand);color:var(--brand-fg);padding:10px 14px;border-radius:12px;font:800 14px var(--font-body);text-decoration:none}
+.skip-link:focus{top:12px}
 
 /* ── 화면 상단 전환 탭 — 비슷한 기능 2쌍(추천↔식단표, 캠핑장↔비밀의 정원) ── */
 .switch-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:color-mix(in srgb,var(--chip) 55%,transparent);border:1px solid var(--line);border-radius:999px;padding:4px;margin:0 0 12px}
@@ -1332,6 +1345,7 @@ body.auth-locked{padding-block:14px 40px}
 
 </head>
 <body>
+<a class="skip-link" href="#app">본문 바로가기</a>
 <div class="app" id="app"></div>
 <!-- 오프라인 배지: 네트워크가 끊겨도 조리 모드는 계속 쓸 수 있다는 걸 알린다 -->
 <div class="offline-badge" id="offline-badge" role="status" aria-live="polite" data-on="false">
@@ -1894,6 +1908,13 @@ body.auth-locked{padding-block:14px 40px}
     // 하단 5번째 버튼(전체메뉴)으로 여는 바텀시트
     menuOpen:false
   };
+  // 홈 화면 바로가기(manifest shortcuts)·공유 링크: /?tab=list 처럼 들어오면 그 화면으로 연다.
+  (function(){
+    try{
+      var t=new URLSearchParams(location.search).get('tab');
+      if(t&&['rec','plan','camp','garden','list','me','guestbook'].indexOf(t)>-1)ui.tab=t;
+    }catch(e){}
+  })();
   var sampleFn=null, ctl=null, timerId=null, wakeLockSentinel=null;
   // AI 응답이 이 시간을 넘으면 기다리지 않고 내장 레시피로 폴백한다.
   // (타임아웃이 없으면 서버가 응답을 못 줄 때 화면이 '고르는 중'에서 영영 멈춘다.)
@@ -2915,6 +2936,16 @@ body.auth-locked{padding-block:14px 40px}
   }
 
   /* ---------- 네트워크 도우미 ---------- */
+  var WX_FRESH_MS=20*60*1000;
+  // 외부 API(Open-Meteo)는 가끔 연결이 지연된다. 짧게 한 번 더 시도하고, 그래도 안 되면 호출부가 캐시로 대체한다.
+  function fetchWithRetry(url,ms,opts){
+    return fetchTimeout(url,ms,opts).then(function(r){
+      if(r.status>=500)throw new Error('http '+r.status);
+      return r;
+    }).catch(function(){
+      return new Promise(function(res){setTimeout(res,1500)}).then(function(){return fetchTimeout(url,ms,opts)});
+    });
+  }
   function fetchTimeout(url,ms,opts){
     var ac=new AbortController();
     var timer=setTimeout(function(){ac.abort()},ms||12000);
@@ -3207,7 +3238,7 @@ body.auth-locked{padding-block:14px 40px}
   function openCampDetail(camp){
     ui.campDetail=camp;ui.campDetailWx=null;ui.campDetailWxBusy=true;
     render();
-    fetchTimeout('https://api.open-meteo.com/v1/forecast?latitude='+camp.lat.toFixed(4)+'&longitude='+camp.lon.toFixed(4)+
+    fetchWithRetry('https://api.open-meteo.com/v1/forecast?latitude='+camp.lat.toFixed(4)+'&longitude='+camp.lon.toFixed(4)+
       '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m'+
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'+
       '&timezone=Asia%2FSeoul&forecast_days=3',9000)
@@ -3599,8 +3630,13 @@ body.auth-locked{padding-block:14px 40px}
     if(!loc){render();return}
     ui.wxBusy=true;ui.wxErr='';render();
     var key=wxKey(loc);
+    var fresh=store.get('cc.wx',null);
+    if(fresh&&fresh.key===key&&fresh.data&&Date.now()-(fresh.at||0)<WX_FRESH_MS){
+      // 20분 안에 받은 같은 위치 예보는 다시 받지 않는다(데이터 절약·외부 API 부담 감소).
+      ui.wx=fresh.data;ui.wxKey=key;ui.wxErr='';ui.wxStale=false;ui.wxBusy=false;render();return;
+    }
     try{
-      var res=await fetchTimeout(wxUrl(loc.lat,loc.lon),12000);
+      var res=await fetchWithRetry(wxUrl(loc.lat,loc.lon),9000);
       if(!res.ok)throw new Error('http '+res.status);
       var data=parseWx(await res.json());
       ui.wx=data;ui.wxKey=key;ui.wxErr='';ui.wxStale=false;
@@ -6243,7 +6279,7 @@ body.auth-locked{padding-block:14px 40px}
     return '<section class="quick-guide" aria-label="빠른 길잡이">'+
       '<h2>빠른 길잡이</h2>'+
       '<div class="quick-grid">'+
-        '<button class="quick-btn" type="button" data-a="jump" data-v="rec-cta"><span class="emoji" aria-hidden="true">🔥</span><span class="qb-lab">오늘 메뉴 추천</span></button>'+
+        '<button class="quick-btn" type="button" data-size="hero" data-a="jump" data-v="rec-cta"><span class="emoji" aria-hidden="true">🔥</span><span class="qb-lab">오늘 메뉴 추천</span><span class="qb-sub">인원·장비·날씨로 바로 골라요</span></button>'+
         '<button class="quick-btn" type="button" data-a="tab" data-v="plan"><span class="emoji" aria-hidden="true">📅</span><span class="qb-lab">주간 식단표</span></button>'+
         '<button class="quick-btn" type="button" data-a="tab" data-v="garden"><span class="emoji" aria-hidden="true">⛺</span><span class="qb-lab">노지·비밀정원</span></button>'+
         '<button class="quick-btn" type="button" data-a="tab" data-v="list"><span class="emoji" aria-hidden="true">🛒</span><span class="qb-lab">장보기·준비물</span></button>'+
@@ -8577,5 +8613,11 @@ body.auth-locked{padding-block:14px 40px}
 })();
 </script>
 
+<script>
+// PWA: 오프라인에서도 앱 화면이 열리도록 서비스 워커를 등록한다(/api 는 캐시하지 않음).
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});
+}
+</script>
 </body>
 </html>

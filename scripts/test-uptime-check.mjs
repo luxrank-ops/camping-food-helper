@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHECKS, probe, checkWithRetry, failureAnnotation, statusReason } from './uptime-check.mjs';
+import { CHECKS, probe, checkWithRetry, failureAnnotation, statusReason, splitFailures } from './uptime-check.mjs';
 
 const check = { name: 'test', method: 'GET', url: 'https://example.test/', expectStatus: 200 };
 const response = (status, body = '') => new Response(body, { status });
@@ -64,4 +64,19 @@ test('only allowlisted public configuration codes appear in HTTP diagnostics', (
   assert.equal(statusReason(503, 200, '{"code":"unknown","error":"PRIVATE"}'), 'HTTP 503 (기대값 200)');
   assert.equal(statusReason(503, 200, '<html>PRIVATE</html>'), 'HTTP 503 (기대값 200)');
   assert.equal(statusReason(503, 200, '{"code":"__proto__"}'), 'HTTP 503 (기대값 200)');
+});
+
+test('external weather API is non-critical, retries twice, and only warns', async () => {
+  const wx = CHECKS.find((c) => c.name.includes('Open-Meteo'));
+  assert.equal(wx.critical, false);
+  let calls = 0;
+  const delays = [];
+  const r = await checkWithRetry(wx, async () => { calls++; throw Object.assign(new Error('x'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } }); }, async (ms) => delays.push(ms));
+  assert.equal(r.ok, false);
+  assert.equal(calls, 3);
+  assert.deepEqual(delays, [3000, 6000]);
+  const { failures, warnings } = splitFailures([{ ok: false, critical: false }, { ok: true }]);
+  assert.equal(failures.length, 0);
+  assert.equal(warnings.length, 1);
+  for (const c of CHECKS.filter((c) => !c.name.includes('Open-Meteo'))) assert.notEqual(c.critical, false, `${c.name}은 앱 점검이라 장애로 센다`);
 });

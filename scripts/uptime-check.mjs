@@ -4,6 +4,9 @@
 // 판정 규칙
 //  - 기대한 상태 코드가 아니거나, 응답이 5초(SLOW_MS)를 넘거나, 연결이 실패하면 장애.
 //  - 장애로 보이면 3초 뒤 한 번 더 확인한다(일시적인 콜드 스타트 오탐 방지).
+//  - 외부 API(Open-Meteo)는 critical:false — 재시도를 한 번 더 하고, 그래도 실패하면 '경고'로만
+//    남긴다(종료 코드 0, 텔레그램 미발송). 2026-11~12 실패 4건이 모두 GitHub 러너→Open-Meteo
+//    연결 시간 초과(UND_ERR_CONNECT_TIMEOUT)였고 앱 자체는 정상이었다. 앱은 예보 캐시로 대체한다.
 //  - /api/health 는 Firestore 연결까지 확인하는 공개 엔드포인트다(개인 데이터 없음).
 //  - 게스트도 앱을 쓸 수 있으므로 /api/sample · /api/generate-image 는 토큰 없는 빈 요청에
 //    400(프롬프트 없음)을 돌려주는 것이 정상이다. Gemini는 호출되지 않아 쿼터를 쓰지 않는다.
@@ -110,6 +113,8 @@ export const CHECKS = [
   {
     name: 'Open-Meteo 날씨 API',
     method: 'GET',
+    critical: false,
+    retries: 2,
     url: WEATHER_URL,
     expectStatus: 200,
     validateBody: (text) => {
@@ -161,9 +166,23 @@ export async function probe(check, fetchImpl = fetch) {
 export async function checkWithRetry(check, fetchImpl = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms))) {
   const first = await probe(check, fetchImpl);
   if (first.ok) return { ...first, retried: false };
-  await sleep(RETRY_DELAY_MS);
-  const second = await probe(check, fetchImpl);
-  return { ...second, retried: true, firstReason: first.reason };
+  const retries = Math.max(1, check.retries || 1);
+  let last = first;
+  for (let i = 0; i < retries; i++) {
+    await sleep(RETRY_DELAY_MS * (i + 1));
+    last = await probe(check, fetchImpl);
+    if (last.ok) break;
+  }
+  return { ...last, retried: true, firstReason: first.reason };
+}
+
+/** critical:false 인 점검(외부 API)은 실패해도 장애로 세지 않는다. */
+export function splitFailures(results) {
+  const failed = results.filter((r) => !r.ok);
+  return {
+    failures: failed.filter((r) => r.critical !== false),
+    warnings: failed.filter((r) => r.critical === false),
+  };
 }
 
 export function buildAlertText(failures, when = new Date()) {
@@ -222,15 +241,18 @@ async function main() {
   const results = [];
   for (const check of CHECKS) {
     const r = await checkWithRetry(check);
-    results.push({ name: check.name, ...r });
-    if (!r.ok) console.error(failureAnnotation({ name: check.name, ...r }));
-    console.log(`${r.ok ? 'OK  ' : 'FAIL'} ${check.name} — ${r.reason} (${r.elapsedMs}ms)${r.retried ? ' [재확인 후 결과]' : ''}`);
+    results.push({ name: check.name, critical: check.critical, ...r });
+    if (!r.ok) {
+      const line = failureAnnotation({ name: check.name, ...r });
+      console.error(check.critical === false ? line.replace(/^::error::/, '::warning::') : line);
+    }
+    console.log(`${r.ok ? 'OK  ' : check.critical === false ? 'WARN' : 'FAIL'} ${check.name} — ${r.reason} (${r.elapsedMs}ms)${r.retried ? ' [재확인 후 결과]' : ''}`);
   }
   writeSummary(results);
 
-  const failures = results.filter((r) => !r.ok);
+  const { failures, warnings } = splitFailures(results);
   if (failures.length === 0) {
-    console.log('✔ 모든 점검 통과');
+    console.log(warnings.length ? `✔ 앱 점검 통과 (외부 API 경고 ${warnings.length}건)` : '✔ 모든 점검 통과');
     return;
   }
 
