@@ -197,7 +197,7 @@ app.get('/data/secret_gardens.json', (req, res) => {
 const PUBLIC_FILES = new Set([
   '/', '/index.html', '/camp-kitchen.html', '/data/campgrounds.js',
   // 첫 화면이 직접 부르는 클라이언트 자산과 앱 아이콘(파비콘·PWA)
-  '/analytics.js', '/coupang-partners.js',
+  '/analytics.js', '/coupang-partners.js', '/camp-guides.js',
   '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/favicon.png', '/favicon.ico',
   '/manifest.webmanifest'
 ]);

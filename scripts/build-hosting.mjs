@@ -81,6 +81,12 @@ if (fs.existsSync(coupangSrc)) {
   fs.copyFileSync(coupangSrc, path.join(DIST, 'coupang-partners.js'));
 }
 
+// 2-1b. 콘텐츠 가이드(장보기 합산·식중독 안전·조리 순서 등 순수 로직) — index.html 이 불러 쓴다
+const guidesSrc = path.join(ROOT, 'camp-guides.js');
+if (fs.existsSync(guidesSrc)) {
+  fs.copyFileSync(guidesSrc, path.join(DIST, 'camp-guides.js'));
+}
+
 // 2-2. 앱 아이콘·웹 앱 매니페스트 — 파비콘·홈 화면 추가 아이콘은 dist/ 루트에서 서빙된다.
 for (const file of ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.png', 'favicon.ico', 'manifest.webmanifest', 'sw.js']) {
   const from = path.join(ROOT, file);

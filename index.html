@@ -1340,6 +1340,41 @@ body.auth-locked{padding-block:14px 40px}
 .pro-list{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--muted);line-height:1.6}
 .plan-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .plan-actions .btn{flex:1 1 150px}
+/* ── 콘텐츠 가이드 (장보기·아이스박스·장비 필터·템플릿·동계·남은 재료·조리 순서) ── */
+.guide-card h2{margin-bottom:6px}
+.guide-sub{font-size:14px;font-weight:900;margin:14px 0 6px;color:var(--fg)}
+.guide-list{margin:0;padding-left:18px;font-size:13.5px;line-height:1.6}
+.guide-list li+li{margin-top:2px}
+.guide-warn{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;margin:0 0 10px;background:var(--chip);color:var(--fg);border-left:4px solid var(--line)}
+.guide-warn ul{margin:6px 0 0;padding-left:18px}
+.guide-warn.warm,.guide-warn.hot{background:var(--soft);border-left-color:var(--ember-deep)}
+.guide-warn.danger{background:var(--soft);border-left-color:var(--ember);color:var(--fg)}
+.guide-warn.danger b,.guide-warn.hot b{color:var(--ember)}
+.guide-table{width:100%;border-collapse:collapse;font-size:13px}
+.guide-table th,.guide-table td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.guide-table th{font-size:12px;color:var(--muted);font-weight:800}
+.winter-alert{border:1.5px solid var(--ember)}
+.shop-cat{font-size:14px;font-weight:900;margin:12px 0 6px;display:flex;align-items:center;gap:6px}
+.shop-cat small{font-size:11px;color:var(--muted);font-weight:700}
+.shop-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.shop-row{display:flex;align-items:center;gap:8px;background:var(--chip);border-radius:12px;padding:8px 10px;font-size:13px}
+.shop-name{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;word-break:keep-all;overflow-wrap:anywhere}
+.shop-name small{font-size:11.5px;color:var(--muted);line-height:1.4}
+.shop-amt{font-weight:900;color:var(--brand);white-space:nowrap;font-variant-numeric:tabular-nums}
+.shop-cp{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--brand);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;min-height:32px;display:inline-flex;align-items:center}
+.shop-cp:focus-visible,.sched-select:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.shop-row .btn{flex:0 0 auto;white-space:nowrap}
+.tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tpl-grid .btn{justify-content:center;font-weight:900}
+.tpl-grid small{font-size:11px;color:var(--muted);font-weight:700;margin-left:4px}
+.leftover-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.sched-controls{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}
+.sched-controls .lab{margin:0}
+.sched-select,.sched-controls input[type=time]{width:100%;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);padding:6px 10px;font:inherit;font-size:14px}
+.sched-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.sched-row{display:flex;align-items:center;gap:10px;background:var(--chip);border-radius:12px;padding:8px 10px;font-size:13px}
+.sched-row.done{background:var(--soft)}
+.sched-time{font-weight:900;font-size:16px;color:var(--brand);font-variant-numeric:tabular-nums;min-width:52px}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
@@ -1380,6 +1415,7 @@ body.auth-locked{padding-block:14px 40px}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data/campgrounds.js"></script>
 <script src="coupang-partners.js"></script>
+<script src="camp-guides.js"></script>
 <script>
 (function(){
   var STYLES=['오토캠핑','차박','백패킹','솔캠'];
@@ -1898,6 +1934,9 @@ body.auth-locked{padding-block:14px 40px}
     lightbox:null,
     coolerSelected:[],
     safetyGuideOpen:false,
+    // 콘텐츠 가이드: 장비별 레시피 필터·아이스박스/동계 안전 접기·남은 재료 입력·동시 조리 순서
+    recEquip:store.get('cc.recEquip',''),coolerGuideOpen:false,winterOpen:false,leftoverText:'',
+    cookPick:store.get('cc.cookPick',[]),cookServe:store.get('cc.cookServe','18:30'),
     // 첫 화면(추천 탭)은 접힌 상태로 시작한다. 펼치기는 각 카드의 [열기 ▼] 버튼으로.
     locCardOpen:false,
     // 캠핑지 날씨 카드도 처음에는 접혀 있다(요약 한 줄만 보임).
@@ -5043,6 +5082,10 @@ body.auth-locked{padding-block:14px 40px}
       '</button>'+
     '</section>';
 
+    // 인원·박수별 장보기 리스트(쿠팡 파트너스 연결) + 아이스박스 보관·식중독 안전
+    h+=planShoppingHtml(plan);
+    h+=coolerGuideCardHtml();
+
     return h;
   }
 
@@ -6315,6 +6358,213 @@ body.auth-locked{padding-block:14px 40px}
       '</div></div>';
   }
 
+  /* ============================================================
+     콘텐츠 가이드 (camp-guides.js 의 순수 로직 + 화면)
+     - 장보기 리스트 · 아이스박스 안전 · 장비별 레시피 · 체크리스트 템플릿
+       · 동계 안전 · 남은 재료 매칭 · 동시 조리 순서
+     ============================================================ */
+  var CG=window.CampGuides||null;
+  function cgOk(){return !!(CG||(CG=window.CampGuides||null))}
+  function recipeByName(name){
+    for(var i=0;i<CAMP_RECIPES.length;i++)if(CAMP_RECIPES[i].name===name)return CAMP_RECIPES[i];
+    return null;
+  }
+  function pickRecipeByName(name,reason){
+    var r=recipeByName(name);
+    if(!r){pickDish({name:name,minutes:20,level:'보통',equipment:['버너','코펠'],reason:reason||'내장 레시피'},false);return}
+    pickDish({name:r.name,minutes:r.minutes,level:r.level,equipment:r.equipment.slice(),people:ui.people,
+      ingredientsPreview:formatScaledIngredients(r.base,ui.people),reason:(reason?reason+' ':'')+r.reason},false);
+  }
+  function cgFoldHead(act,open,title,id){
+    return '<button class="fold-head" type="button" data-a="'+act+'" aria-expanded="'+(open?'true':'false')+'"'+(id?' aria-controls="'+id+'"':'')+'>'+
+      '<span>'+title+'</span><span class="fold-caret">'+(open?'접기 ▲':'열기 ▼')+'</span></button>';
+  }
+
+  // 1) 인원·박수별 장보기 리스트 — 식단표의 모든 끼니 재료 × 인원 → 매장 구역별로 합산 + 쿠팡 파트너스 검색 링크
+  function planShoppingHtml(plan){
+    if(!cgOk()||!plan)return '';
+    var shop=CG.aggregateShopping(CG.planMeals(plan),plan.people);
+    if(!shop.items.length)return '';
+    var cp=window.CampCoupang&&CampCoupang.config&&CampCoupang.config.enabled&&CampCoupang.searchUrl?CampCoupang:null;
+    var h='<section class="card guide-card" aria-labelledby="shopTitle">'+
+      '<h2 id="shopTitle">🛒 인원·박수별 장보기 리스트</h2>'+
+      '<p class="hint" style="margin:0 0 10px">'+esc(plan.label)+' · '+shop.people+'명 · '+shop.mealCount+'끼 기준으로 같은 재료를 합쳐 g·kg 단위로 정리했어요. 인원이나 기간을 바꾸면 바로 다시 계산돼요.</p>';
+    CG.SHOP_CATS.forEach(function(c){
+      var arr=shop.byCat[c.k]||[];
+      if(!arr.length)return;
+      h+='<h3 class="shop-cat">'+c.label+' <small>'+arr.length+'</small></h3><ul class="shop-list">'+arr.map(function(it){
+        return '<li class="shop-row"><span class="shop-name"><b>'+esc(it.name)+'</b><small>'+esc(it.dishes.slice(0,2).join(', ')+(it.dishes.length>2?' 외 '+(it.dishes.length-2):''))+'</small></span>'+
+          '<span class="shop-amt">'+esc(it.amount)+'</span>'+
+          (cp?'<a class="shop-cp" href="'+esc(cp.searchUrl(it.name,'shop-list'))+'" target="_blank" rel="sponsored noopener" aria-label="'+esc(it.name)+' 쿠팡에서 보기">쿠팡 →</a>':'')+
+        '</li>';
+      }).join('')+'</ul>';
+    });
+    h+='<div class="row2" style="margin-top:12px">'+
+      '<button class="btn pop" type="button" data-a="plan-shop-copy">📋 장보기 리스트 복사</button>'+
+      '<button class="btn" type="button" data-a="plan-export">준비물 체크리스트로 →</button>'+
+    '</div>';
+    if(cp)h+='<p class="cp-note" style="margin:10px 0 0;font-size:12px;color:var(--muted)"><b>안내</b> · '+esc(CampCoupang.disclosure||'')+'</p>';
+    return h+'</section>';
+  }
+
+  // 2) 아이스박스 보관·식중독 안전 — 날씨 경고는 접혀 있어도 항상 보인다
+  function coolerGuideCardHtml(){
+    if(!cgOk())return '';
+    var g=CG.COOLER_GUIDE;
+    var warn=CG.coolerWarnings(profile.wxAware!==false?ui.wx:null);
+    var open=!!ui.coolerGuideOpen;
+    var h='<section class="card guide-card" aria-labelledby="coolerGuideTitle">'+
+      '<h2 id="coolerGuideTitle">🧊 아이스박스 보관 · 식중독 안전</h2>';
+    if(warn.level!=='none'){
+      h+='<div class="guide-warn '+warn.level+'" role="note"><b>'+(warn.level==='danger'?'🚨 폭염 주의':'🌡️ 더운 날 주의')+'</b><ul>'+
+        warn.lines.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul></div>';
+    }else{
+      h+='<p class="hint" style="margin:0 0 8px">아이스박스 4℃ 이하 · 밖에 2시간(32℃↑ 1시간) 넘으면 버리기'+(ui.wx?'':' · 캠핑지 날씨를 고르면 더운 날 경고가 함께 떠요')+'.</p>';
+    }
+    h+='<div class="fold">'+cgFoldHead('cooler-guide-toggle',open,'보관 기간 · 먹는 순서 · 해동','cooler-guide-body');
+    if(open){
+      h+='<div class="fold-body" id="cooler-guide-body">'+
+        '<h3 class="guide-sub">기본 수칙</h3><ul class="guide-list">'+g.rules.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>'+
+        '<h3 class="guide-sub">먹는 순서 (상하기 쉬운 것부터)</h3><ol class="guide-list">'+g.order.map(function(o){return '<li><b>'+esc(o.when)+'</b> · '+esc(o.what)+'</li>'}).join('')+'</ol>'+
+        '<h3 class="guide-sub">아이스박스 보관 기간 (4℃ 이하 유지 시)</h3><table class="guide-table"><thead><tr><th scope="col">재료</th><th scope="col">이 안에 드세요</th></tr></thead><tbody>'+
+          g.storage.map(function(s){return '<tr><td>'+esc(s.item)+'</td><td>'+esc(s.keep)+'</td></tr>'}).join('')+'</tbody></table>'+
+        '<h3 class="guide-sub">해동</h3><ul class="guide-list">'+g.thaw.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>'+
+        '<p class="guide-warn none" style="margin-top:10px">🗑️ '+esc(g.discard)+'</p>'+
+      '</div>';
+    }
+    return h+'</div></section>';
+  }
+
+  // 3) 장비별 레시피 필터 — 내장 레시피의 equipment 태그로 거른다
+  function equipRecipesCardHtml(){
+    if(!cgOk())return '';
+    var k=ui.recEquip||'';
+    var h='<section class="card guide-card" aria-labelledby="equipTitle"><h2 id="equipTitle">🔥 장비별 레시피 찾기</h2>'+
+      '<p class="hint" style="margin:0 0 8px">화로·버너·더치오븐 등 쓸 장비를 고르면 그 장비로 만드는 요리만 모아 보여 드려요.</p>'+
+      '<div class="chips" role="group" aria-label="조리 장비 필터">'+CG.EQUIP_FILTERS.map(function(f){
+        return '<button class="chip sm" type="button" data-a="rec-equip" data-v="'+f.k+'" aria-pressed="'+(k===f.k)+'">'+esc(f.label)+'</button>';
+      }).join('')+'</div>';
+    if(k){
+      var arr=CG.filterByEquipment(CAMP_RECIPES,k,profile.gear);
+      h+='<p class="hint" style="margin:10px 0 6px" role="status">'+arr.length+'가지 요리 · 조리 시간 짧은 순</p>';
+      h+=arr.length?'<ul class="shop-list">'+arr.map(function(r){
+        var miss=r.equipment.filter(function(g){return profile.gear.indexOf(g)<0});
+        return '<li class="shop-row"><span class="shop-name"><b>'+esc(r.name)+'</b><small>⏱️ '+r.minutes+'분 · '+esc(r.level)+' · '+esc(r.equipment.join(', '))+(miss.length?' · 없는 장비: '+esc(miss.join(', ')):'')+'</small></span>'+
+          '<button class="btn primary sm" type="button" data-a="recipe-pick" data-dish="'+esc(r.name)+'">준비물 만들기</button></li>';
+      }).join('')+'</ul>':'<p class="hint" style="margin:0">'+(k==='mine'?'가진 장비만으로 되는 요리가 아직 없어요. 내 정보 탭에서 장비를 추가해 보세요.':'이 장비로 만드는 내장 레시피가 아직 없어요.')+'</p>';
+    }
+    return h+'</section>';
+  }
+
+  // 4) 장비 체크리스트 템플릿 — 한 번 누르면 준비물 목록(cc.list)에 합쳐진다
+  function gearTemplatesCardHtml(){
+    if(!cgOk())return '';
+    return '<section class="card guide-card" aria-labelledby="tplTitle"><h2 id="tplTitle">🎒 장비 체크리스트 템플릿</h2>'+
+      '<p class="hint" style="margin:0 0 10px">캠핑 방식을 누르면 기본 장비·소모품이 준비물 목록에 한 번에 들어가요. 이미 있는 항목은 건너뛰어요.</p>'+
+      '<div class="tpl-grid">'+CG.GEAR_TEMPLATES.map(function(t){
+        return '<button class="btn" type="button" data-a="gear-template" data-v="'+t.k+'" aria-label="'+esc(t.label)+' 체크리스트 '+t.items.length+'개 추가">'+esc(t.label)+' <small>'+t.items.length+'개</small></button>';
+      }).join('')+'</div></section>';
+  }
+  function applyGearTemplate(key){
+    if(!cgOk())return;
+    var res=CG.mergeTemplateItems(list?list.items:[],key,Date.now());
+    if(!res.template)return;
+    if(!list){
+      list={dish:res.template.label+' 준비물',dishes:[res.template.label+' 준비물'],reason:res.template.label+' 기본 장비 체크리스트',
+        people:ui.people,summary:res.template.label+' 기본 장비·소모품 체크리스트',pairing:'',items:res.items,prepTips:[],steps:[],tips:[]};
+    }else{
+      if(!res.added){showNotice(res.template.label+' 항목이 이미 모두 목록에 있어요.');return}
+      list.items=res.items;
+    }
+    store.set('cc.list',list);
+    ui.tab='list';ui.confirmClear=false;
+    showNotice(res.template.label+' 체크리스트 '+res.added+'개를 준비물 목록에 넣었어요!');
+    render();
+  }
+
+  // 5) 동계 캠핑 안전 — 11~2월이거나 추운 날씨면 앞쪽에 강조해서 띄운다
+  function winterActive(){
+    return cgOk()&&CG.winterSafetyActive(new Date().getMonth()+1,ui.wx);
+  }
+  function winterSafetyCardHtml(force){
+    if(!cgOk())return '';
+    var active=winterActive();
+    if(!active&&!force)return '';
+    var open=!!ui.winterOpen;
+    var h='<section class="card guide-card'+(active?' winter-alert':'')+'" aria-labelledby="winterTitle">'+
+      '<h2 id="winterTitle">❄️ 동계 캠핑 안전 카드</h2>'+
+      '<p class="guide-warn '+(active?'hot':'none')+'" style="margin:0 0 8px"><b>텐트 안 숯·화로대 금지 · 일산화탄소 경보기 2개 · 환기창 2곳 열기</b></p>'+
+      '<div class="fold">'+cgFoldHead('winter-toggle',open,'일산화탄소 · 난로 환기 · 결로 · 저체온','winter-body');
+    if(open){
+      h+='<div class="fold-body" id="winter-body">'+CG.WINTER_SAFETY.map(function(s){
+        return '<h3 class="guide-sub">'+s.icon+' '+esc(s.title)+'</h3><ul class="guide-list">'+s.lines.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>';
+      }).join('')+
+      '<button class="btn wide" type="button" data-a="gear-template" data-v="winter" style="margin-top:10px">❄️ 동계 장비 체크리스트 준비물에 넣기</button>'+
+      '</div>';
+    }
+    return h+'</div></section>';
+  }
+
+  // 6) 남은 재료 활용 — 쿨러백 칩 선택 + 직접 입력 → 내장 레시피 매칭(오프라인)
+  function leftoverTokens(){
+    var toks=cgOk()?CG.parseLeftovers(ui.leftoverText||''):[];
+    (ui.coolerSelected||[]).forEach(function(s){
+      String(s).split('/').forEach(function(p){p=p.trim();if(p&&toks.indexOf(p)<0)toks.push(p)});
+    });
+    return toks;
+  }
+  function leftoverMatchHtml(){
+    if(!cgOk())return '';
+    var h='<form class="addrow" data-form="leftover" style="margin:0 0 10px">'+
+      '<input id="leftover-input" type="text" maxlength="80" placeholder="남은 재료 직접 입력 (예: 양파, 두부, 베이컨)" value="'+esc(ui.leftoverText||'')+'" aria-label="남은 재료 직접 입력">'+
+      '<button class="btn" type="submit">찾기</button></form>';
+    var toks=leftoverTokens();
+    if(!toks.length)return h;
+    var res=CG.matchLeftovers(toks,CAMP_RECIPES,5);
+    h+='<div class="leftover-box" role="status"><div style="font-size:13px;font-weight:900;color:var(--brand);margin-bottom:6px">📖 내장 레시피에서 찾은 요리 ('+res.length+'개)</div>';
+    h+=res.length?'<ul class="shop-list">'+res.map(function(r){
+      return '<li class="shop-row"><span class="shop-name"><b>'+esc(r.name)+'</b>'+
+        '<small>✅ 있는 재료: '+esc(r.have.join(', '))+'</small>'+
+        (r.need.length?'<small>🛒 더 필요: '+esc(r.need.join(', '))+'</small>':'<small>👍 지금 재료로 바로 가능</small>')+'</span>'+
+        '<button class="btn primary sm" type="button" data-a="recipe-pick" data-dish="'+esc(r.name)+'">준비물 만들기</button></li>';
+    }).join('')+'</ul>':'<p class="hint" style="margin:0">맞는 내장 레시피가 없어요. 아래 AI 추천을 눌러 보세요.</p>';
+    return h+'</div>';
+  }
+
+  // 7) 여러 요리 동시 조리 — 먹을 시각에서 거꾸로 시작 시각 계산
+  function cookScheduleCardHtml(){
+    if(!cgOk())return '';
+    var picked=(ui.cookPick||[]).filter(function(n){return !!recipeByName(n)});
+    var fromList=(list&&(list.dishes&&list.dishes.length?list.dishes:[list.dish])||[]).filter(function(n){return !!recipeByName(n)});
+    var cands=fromList.concat(picked.filter(function(n){return fromList.indexOf(n)<0}));
+    var serve=ui.cookServe||'18:30';
+    var h='<section class="card guide-card" aria-labelledby="schedTitle"><h2 id="schedTitle">⏱️ 여러 요리 동시 조리 순서</h2>'+
+      '<p class="hint" style="margin:0 0 10px">요리를 고르고 먹을 시각을 정하면, 모두 그 시각에 맞춰 끝나도록 시작 시각을 거꾸로 계산해 드려요.</p>'+
+      '<form data-form="cook-schedule">'+
+      (cands.length?'<div class="chips" role="group" aria-label="함께 만들 요리" style="margin-bottom:8px">'+cands.map(function(n){
+        return '<button class="chip sm" type="button" data-a="cook-pick-toggle" data-v="'+esc(n)+'" aria-pressed="'+(picked.indexOf(n)>=0)+'">'+esc(n)+'</button>';
+      }).join('')+'</div>':'')+
+      '<div class="sched-controls">'+
+        '<label class="lab" for="cook-add">요리 추가</label>'+
+        '<select id="cook-add" class="sched-select"><option value="">내장 레시피에서 고르기…</option>'+
+          CAMP_RECIPES.filter(function(r){return cands.indexOf(r.name)<0}).map(function(r){return '<option value="'+esc(r.name)+'">'+esc(r.name)+' ('+r.minutes+'분)</option>'}).join('')+
+        '</select>'+
+        '<label class="lab" for="cook-serve">먹을 시각</label>'+
+        '<input id="cook-serve" type="time" value="'+esc(serve)+'" required>'+
+      '</div>'+
+      '<button class="btn primary wide" type="submit" style="margin-top:10px">⏱️ 시작 시각 계산</button></form>';
+    var plan=CG.scheduleCooking(picked.map(function(n){var r=recipeByName(n);return {name:n,minutes:r.minutes}}),serve);
+    if(picked.length&&plan.ok){
+      h+='<ol class="sched-list" aria-label="조리 시작 순서">'+plan.steps.map(function(s){
+        return '<li class="sched-row"><span class="sched-time">'+s.start+'</span><span class="shop-name"><b>'+esc(s.name)+'</b><small>'+s.minutes+'분 조리'+(s.offset?' · 첫 요리 '+s.offset+'분 뒤 시작':' · 가장 먼저 시작')+'</small></span></li>';
+      }).join('')+'<li class="sched-row done"><span class="sched-time">'+plan.serve+'</span><span class="shop-name"><b>🍽️ 다 같이 먹기</b><small>총 '+plan.totalMinutes+'분 · 마지막엔 화구 '+plan.burners+'개가 동시에 필요해요</small></span></li></ol>'+
+        (plan.burners>1?'<p class="hint" style="margin:8px 0 0">화구가 모자라면 오래 걸리는 요리를 먼저 끝내 뚜껑 덮어 보온하고, 짧은 요리는 그 불로 이어서 하세요.</p>':'');
+    }else if(!picked.length){
+      h+='<p class="hint" style="margin:10px 0 0">위에서 요리를 1개 이상 골라 주세요.</p>';
+    }
+    return h+'</section>';
+  }
+
   function recView(){
     var off=ui.busy?' disabled':'';
     var activeRecs=ui.recs.length?ui.recs:matchLocalRecs(ui.people,profile.gear,ui.meal,ui.mood,profile.avoid,[]);
@@ -6330,6 +6580,8 @@ body.auth-locked{padding-block:14px 40px}
         '<button class="link" type="button" data-a="tab" data-v="list">준비물 보기 →</button>'+
       '</section>';
     }
+    // 동계(11~2월)·추운 날씨에는 동계 안전 카드를 앞쪽에 띄운다(그 밖에는 내 정보 탭에만)
+    h+=winterSafetyCardHtml(false);
     h+='<section class="card" id="rec-cta"><h2>인원 · 조리 장비 설정</h2>'+
     peopleAndGearFields(false)+
     '</section>'+
@@ -6367,6 +6619,7 @@ body.auth-locked{padding-block:14px 40px}
         h+=CampCoupang.resultHtml({dishes:activeRecs.map(function(r){return r&&r.name?String(r.name):''})});
       }
     }
+    h+=equipRecipesCardHtml();
     h+='<form class="card" data-form="dish"><h2>만들 요리가 정해져 있다면</h2>'+
       '<div class="addrow" style="margin-top:0"><input id="dish-add" type="text" maxlength="40" placeholder="예: 부대찌개, 감바스, 토마호크" value="'+esc(ui.dishText)+'" aria-label="만들 요리 이름"><button class="btn primary" type="submit"'+off+'>새로 만들기</button>'+(list?'<button class="btn pop" type="button" data-a="mergedish"'+off+'>＋합산</button>':'')+'</div>'+
       '<p class="hint" style="margin:12px 0 0">여러 끼니(저녁 + 안주 + 아침)를 차례대로 합산해 장보기 목록 하나로 묶을 수 있어요.</p></form>';
@@ -6397,14 +6650,15 @@ body.auth-locked{padding-block:14px 40px}
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:'+(ui.coolerCardOpen?'8':'0')+'px">'+
         '<h2 style="margin:0;font-size:16px;display:flex;align-items:center;gap:6px">🧊 쿨러백 털기 · 남은 재료 요리 찾기</h2>'+
         '<span style="display:flex;gap:6px;align-items:center">'+
-          (coolerSelectedCount ? '<button class="chip sm" type="button" data-a="cooler-clear" style="font-size:11px">선택 초기화 ↺</button>' : '')+
+          ((coolerSelectedCount||ui.leftoverText) ? '<button class="chip sm" type="button" data-a="cooler-clear" style="font-size:11px">선택 초기화 ↺</button>' : '')+
           '<button class="chip sm" type="button" data-a="cooler-card-toggle" style="font-size:11px">'+(ui.coolerCardOpen?'접기 ▲':'열기 ▼')+'</button>'+
         '</span>'+
       '</div>';
     if(!ui.coolerCardOpen){
       h+='<p class="hint" style="margin:8px 0 0">'+(coolerSelectedCount?'선택한 재료: <b>'+esc(ui.coolerSelected.join(', '))+'</b> ('+coolerSelectedCount+'개)':'남은 재료 고르기가 접혀 있어요. 열기를 눌러 다시 펼치세요.')+'</p>';
     }else{
-      h+='<p class="hint" style="margin:0 0 10px">캠핑장에 남아있는 재료를 탭하세요. 즉시 만들 수 있는 캠핑 요리를 찾아드려요!</p>'+
+      h+='<p class="hint" style="margin:0 0 10px">캠핑장에 남아있는 재료를 탭하거나 직접 적어 주세요. 즉시 만들 수 있는 캠핑 요리를 찾아드려요!</p>'+
+      leftoverMatchHtml()+
       '<div class="chips" style="gap:6px;margin-bottom:12px;flex-wrap:wrap">'+
         coolerItems.map(function(item){
           var sel = (ui.coolerSelected || []).indexOf(item) >= 0;
@@ -6566,7 +6820,11 @@ body.auth-locked{padding-block:14px 40px}
   }
 
   function listView(){
-    if(!list)return '<section class="card empty"><h2>아직 준비물이 없어요</h2><p>추천 탭에서 요리를 고르면 여기에 챙길 목록이 만들어져요.</p><button class="btn primary" type="button" data-a="tab" data-v="rec">'+FLAME+'메뉴 추천받기</button></section>';
+    if(!list){
+      // 준비물이 없어도 장비 템플릿·안전 가이드·조리 순서는 바로 쓸 수 있다
+      return '<section class="card empty"><h2>아직 준비물이 없어요</h2><p>추천 탭에서 요리를 고르면 여기에 챙길 목록이 만들어져요.</p><button class="btn primary" type="button" data-a="tab" data-v="rec">'+FLAME+'메뉴 추천받기</button></section>'+
+        winterSafetyCardHtml(false)+gearTemplatesCardHtml()+coolerGuideCardHtml()+cookScheduleCardHtml();
+    }
     var done=list.items.filter(function(x){return x.checked}).length,total=list.items.length,pct=total?Math.round(done/total*100):0;
     var dishes=list.dishes&&list.dishes.length?list.dishes:[list.dish];
     var h='';
@@ -6606,6 +6864,7 @@ body.auth-locked{padding-block:14px 40px}
     '</section>';
 
     h+=wxStrip();
+    h+=winterSafetyCardHtml(false);
     if(ui.cookMode){
       h+=cookModeCard();
     }else if(list.steps&&list.steps.length){
@@ -6642,6 +6901,7 @@ body.auth-locked{padding-block:14px 40px}
       '</div>'+
       '<p class="hint" style="margin:10px 0 0">다른 메뉴를 더 추가하려면 <button class="link" type="button" data-a="tab" data-v="rec">추천 탭에서 [＋합산]</button>을 눌러 주세요.</p>'+
     '</section>';
+    h+=gearTemplatesCardHtml();
 
     if(list.prepTips&&list.prepTips.length)h+='<section class="card"><h2>집에서 미리 (밀키트화 팁)</h2><ul class="plain">'+list.prepTips.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul></section>';
 
@@ -6664,6 +6924,8 @@ body.auth-locked{padding-block:14px 40px}
     });
 
     h+='<div class="cp-slot" data-cp-kind="list"></div>';
+    h+=cookScheduleCardHtml();
+    h+=coolerGuideCardHtml();
 
     if(list.steps&&list.steps.length)h+='<section class="card"><details open><summary>조리 순서 ('+list.steps.length+'단계)</summary><ol>'+list.steps.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ol></details></section>';
     if(list.pairing||(list.tips&&list.tips.length)){
@@ -6768,6 +7030,7 @@ body.auth-locked{padding-block:14px 40px}
         '<p class="hint" style="margin:4px 0 0">일산화탄소, 강풍/호우 대피 요령, 긴급 전화번호를 확인하세요.</p>')+
     '</section>';
 
+    h+=winterSafetyCardHtml(true);
     h+='<section class="card"><h2>데이터 백업 · 복원</h2>'+
       '<div class="row2">'+
         '<button class="btn" type="button" data-a="exportdata">백업 파일 저장</button>'+
@@ -7758,16 +8021,18 @@ body.auth-locked{padding-block:14px 40px}
     }
     if(a==='cooler-clear'){
       ui.coolerSelected = [];
+      ui.leftoverText = '';
       render();
       return;
     }
     if(a==='cooler-ai-rec'){
-      if(!ui.coolerSelected || !ui.coolerSelected.length){
+      var leftToks = leftoverTokens();
+      if(!leftToks.length){
         showNotice('남은 재료를 1개 이상 선택해주세요.');
         return;
       }
-      var ingsPrompt = ui.coolerSelected.join(', ');
-      pickDish({ name: ui.coolerSelected[0] + ' 쿨러 요리', minutes: 20, level: '보통', equipment: ['버너','코펠'], reason: '남은 재료('+ingsPrompt+')를 알뜰하게 활용한 요리' }, false);
+      var ingsPrompt = leftToks.join(', ');
+      pickDish({ name: leftToks[0] + ' 쿨러 요리', minutes: 20, level: '보통', equipment: ['버너','코펠'], reason: '남은 재료('+ingsPrompt+')를 알뜰하게 활용한 요리' }, false);
       return;
     }
     if(a==='dish-pick-direct'){
@@ -7791,6 +8056,26 @@ body.auth-locked{padding-block:14px 40px}
         }
       }, 150);
       showNotice('📝 「'+placeName+'」 캠핑 요리 일지를 작성해보세요!');
+      return;
+    }
+    // === 콘텐츠 가이드 액션 ===
+    if(a==='recipe-pick'){pickRecipeByName(b.getAttribute('data-dish')||'');return}
+    if(a==='rec-equip'){ui.recEquip=(ui.recEquip===v?'':v);store.set('cc.recEquip',ui.recEquip);render();return}
+    if(a==='cooler-guide-toggle'){ui.coolerGuideOpen=!ui.coolerGuideOpen;render();return}
+    if(a==='winter-toggle'){ui.winterOpen=!ui.winterOpen;render();return}
+    if(a==='gear-template'){applyGearTemplate(v);return}
+    if(a==='cook-pick-toggle'){
+      var cpServe=document.getElementById('cook-serve');
+      if(cpServe&&cpServe.value){ui.cookServe=cpServe.value;store.set('cc.cookServe',ui.cookServe)}
+      var cpI=(ui.cookPick||[]).indexOf(v);
+      if(cpI>=0)ui.cookPick.splice(cpI,1);else ui.cookPick=(ui.cookPick||[]).concat([v]).slice(0,8);
+      store.set('cc.cookPick',ui.cookPick);render();return;
+    }
+    if(a==='plan-shop-copy'){
+      if(!ui.mealPlan||!cgOk())return;
+      var shopAgg=CG.aggregateShopping(CG.planMeals(ui.mealPlan),ui.mealPlan.people);
+      copyToClipboard(CG.shoppingText(shopAgg,ui.mealPlan.label+' 장보기 리스트')+'\n\n— 캠핑음식 도우미에서 생성됨');
+      showNotice('📋 장보기 리스트('+shopAgg.items.length+'종)를 복사했어요!');
       return;
     }
     if(a==='toggle-safety-guide'){
@@ -8079,6 +8364,18 @@ body.auth-locked{padding-block:14px 40px}
   });
 
   document.addEventListener('change',function(e){
+    // 동시 조리 순서: 드롭다운에서 고른 요리를 바로 추가
+    if(e.target&&e.target.id==='cook-add'){
+      var addName=String(e.target.value||'');
+      var serveEl=document.getElementById('cook-serve');
+      if(serveEl&&serveEl.value){ui.cookServe=serveEl.value;store.set('cc.cookServe',ui.cookServe)}
+      if(addName&&recipeByName(addName)&&(ui.cookPick||[]).indexOf(addName)<0){
+        ui.cookPick=(ui.cookPick||[]).concat([addName]).slice(0,8);
+        store.set('cc.cookPick',ui.cookPick);
+        render();
+      }
+      return;
+    }
     if(e.target&&e.target.id==='import-file'){
       var file=e.target.files&&e.target.files[0];
       if(!file)return;
@@ -8127,6 +8424,15 @@ body.auth-locked{padding-block:14px 40px}
     if(kind==='guestbook-delete'){if(ui.guestbookBusy)return;deleteGuestbook(f);return}
     var input=f.querySelector('input');
     var val=str(input&&input.value);
+    if(kind==='leftover'){ui.leftoverText=val;ui.coolerCardOpen=true;render();return}
+    if(kind==='cook-schedule'){
+      var serveIn=document.getElementById('cook-serve');
+      var serveVal=serveIn?String(serveIn.value||''):'';
+      if(cgOk()&&CG.parseHHMM(serveVal)!=null){ui.cookServe=serveVal;store.set('cc.cookServe',serveVal)}
+      if(!(ui.cookPick||[]).length)showNotice('함께 만들 요리를 1개 이상 골라 주세요.');
+      render();
+      return;
+    }
     if(kind==='log'){
       if(!list)return;
       var today=new Date().toISOString().slice(0,10);
