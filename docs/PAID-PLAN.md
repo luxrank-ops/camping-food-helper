@@ -108,7 +108,8 @@
 2. **어댑터 구현**: `lib/billing/provider.js` 의 `BillingAdapter` 계약
    (`createCheckout` · `createPortal` · `verifyWebhook` · `parseEvent`)을 구현해 `PROVIDERS.toss` 또는 `PROVIDERS.stripe` 에 등록합니다.
 3. **환경변수**: Vercel → Settings → Environment Variables 에 `BILLING_PROVIDER=toss`(또는 `stripe`)와 사업자 키를 등록하고 재배포합니다.
-4. **웹훅 등록**: 사업자 콘솔에서 웹훅 URL 을 `https://camping-food-helper.vercel.app/api/billing/webhook` 으로 등록합니다.
+4. **웹훅 등록**: 사업자 콘솔에서 웹훅 URL 을 **운영 주소**인 `https://camping-food-helper.luxrank.workers.dev/api/billing/webhook` 으로 등록합니다.
+   (옛 `https://camping-food-helper.vercel.app/...` 는 2026-12-11 기준 배포가 없어 404 를 돌려주므로 쓰지 않습니다.)
    `subscription.activated / .updated / .canceled / .expired / payment.failed / .trial_started` 이벤트를 받습니다.
 5. **가격·한도 확인**: `lib/plans.js` 의 `priceKRW`·`limits` 를 실제 판매 조건과 맞춥니다.
 6. **검증**: 테스트 결제 → `users/{uid}` 에 `plan:pro`, `status:active`, `currentPeriodEnd` 가 들어오는지 확인 →
