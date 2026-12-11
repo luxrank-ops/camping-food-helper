@@ -2,7 +2,8 @@
 
 나 혼자 쓰는 캠핑 요리 도우미 웹앱과 기획안입니다.
 
-- **바로 접속 주소 (Vercel)**: https://camping-food-helper.vercel.app/
+- **바로 접속 주소 (운영, Cloudflare Workers)**: https://camping-food-helper.luxrank.workers.dev/
+  - 옛 `https://camping-food-helper.vercel.app/` 는 **더 이상 동작하지 않습니다**(2026-12 확인: Vercel 프로젝트에 배포가 없어 `404 DEPLOYMENT_NOT_FOUND`). 북마크·홈 화면 아이콘을 옛 주소로 만들어 두었다면 위 Workers 주소로 다시 저장하세요.
 - **로그인 없이 바로 사용**: 앱은 게스트로 바로 쓸 수 있습니다. 로그인은 '선택'이며, 로그인하면 내 정보·일지가 계정에 저장되고 플랜·구독이 붙습니다(아래 '회원 · 유료화 구조').
 - `캠핑음식앱_기획안.md`: 개인용 앱 기획안 (v0.4)
 - `camp-kitchen.html` / `index.html`: 캠핑 요리 도우미 웹앱 (인원·장비 입력 → 맞춤 메뉴 추천 → 준비물 체크리스트, 요리 직접 지정)
@@ -228,7 +229,7 @@ KST 날짜 계산·파일 저장소 카운트·API 중복/한도 무시·405/503
 - **정적 번들**: 빌드 단계(`npm run build:hosting`)에서 `dist/`에 클라이언트 필수 자산(`index.html`, `camp-kitchen.html`, `data/campgrounds.js`, 비밀번호·비공개 상세주소가 마스킹된 `data/secret_gardens.json`)만 추출해 서버 전용 코드나 민감 정보가 노출되지 않게 합니다.
 - **Firebase Hosting 자동 배포 워크플로(`.github/workflows/firebase-deploy.yml`)는 2026-12-05 제거**했습니다. 운영 주소가 Workers(`https://camping-food-helper.luxrank.workers.dev`)로 옮겨간 뒤로는 `main` 푸시마다 Hosting 배포만 실패해 CI 신호를 흐렸기 때문입니다. Firestore 데이터베이스와 규칙 파일(`firebase.json`, `firestore.rules`, `storage.rules`)은 그대로 두며, 규칙을 바꿀 때만 로컬에서 `npx firebase-tools deploy --only firestore:rules,storage`를 사용합니다.
 - `npm run check:firebase`(`scripts/check-firebase-config.mjs`)는 배포와 무관하게 Firestore 접근용 서비스 계정 JSON 형식(RSA 키·필수 필드·프로젝트 ID)을 로컬에서 점검할 때 씁니다.
-- **Vercel 병행 배포**: `main`에 머지되면 Vercel GitOps 연동 환경에서도 함께 자동 배포되며, `vercel.json`의 `/(.*)` → 워커 주소 308 리다이렉트만 수행합니다.
+- **Vercel 병행 배포는 종료 상태**입니다(2026-12-11 확인). Vercel 쪽 프로젝트(`camping-food-helper`)에 현재 배포가 없고 커스텀 도메인도 연결되어 있지 않아 `camping-food-helper.vercel.app` 은 `404 DEPLOYMENT_NOT_FOUND` 를 돌려줍니다. 운영은 Workers 단일 경로이며, `vercel.json` 의 308 리다이렉트는 Vercel 배포를 다시 만들었을 때만 의미가 있습니다. 옛 주소로 들어오는 링크는 Workers 주소로 바꿔 주세요.
 
 
 ### 헬스체크 (`.github/workflows/uptime-check.yml`)
@@ -266,7 +267,7 @@ KST 날짜 계산·파일 저장소 카운트·API 중복/한도 무시·405/503
 
 ## 참고
 
-- 2026-11-14 부터 Cloudflare Workers 배포본(`https://camping-food-helper.luxrank.workers.dev`)이 운영 주소입니다. Vercel 배포본(`https://camping-food-helper.vercel.app`)은 `vercel.json` 의 `/(.*)` → 워커 주소 308 리다이렉트만 하므로, 요청·API 호출은 워커로 넘어가 처리됩니다.
+- 2026-11-14 부터 Cloudflare Workers 배포본(`https://camping-food-helper.luxrank.workers.dev`)이 운영 주소입니다. 옛 Vercel 배포본(`https://camping-food-helper.vercel.app`)은 2026-12-11 기준 배포가 없어 `404 DEPLOYMENT_NOT_FOUND` 를 돌려줍니다 — 접속은 항상 Workers 주소를 사용하세요. (`vercel.json` 의 `/(.*)` → 워커 주소 308 리다이렉트는 Vercel 배포를 다시 만들었을 때만 동작합니다.)
 - 파일을 로컬에서 그냥 열거나(`file://`) Firebase Hosting/GitHub Pages 같은 정적 전용 호스팅에서 열면 화면은 보이지만 `/api/*` 기능은 동작하지 않습니다. 로컬 실행은 `npm ci` 후 `npm run dev`(기본 `http://localhost:3000`)를 사용하세요.
 
 ## Cloudflare Workers 배포 (2026-11-14 이전)

@@ -75,3 +75,22 @@ test('5. GA4 측정 스크립트가 배포되고 index.html 이 그것을 부른
   assert.ok(html.includes('<link rel="canonical" href="https://camping-food-helper.luxrank.workers.dev/">'));
   assert.ok(!html.includes('camping-food-helper.vercel.app'), '캐노니컬·og:url 이 308 리다이렉트되는 옛 주소를 가리키면 색인이 보류된다');
 });
+
+test('6. 문서·설정이 죽은 옛 주소(vercel.app)를 접속 주소로 안내하지 않는다', () => {
+  // 2026-12-11: Vercel 프로젝트에 배포가 없어 camping-food-helper.vercel.app 이
+  // 404 DEPLOYMENT_NOT_FOUND 를 돌려줬다. 접속 안내는 Workers 주소 하나만 남긴다.
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const firstLines = readme.split('\n').slice(0, 12).join('\n');
+  assert.ok(!/바로 접속 주소[^\n]*vercel\.app/.test(readme), 'README 상단 접속 주소는 Workers 주소여야 한다');
+  assert.ok(firstLines.includes('https://camping-food-helper.luxrank.workers.dev/'), 'README 상단에 운영 주소가 있어야 한다');
+
+  const paidPlan = fs.readFileSync(path.join(ROOT, 'docs', 'PAID-PLAN.md'), 'utf8');
+  assert.ok(
+    !/웹훅 URL 을\s*`https:\/\/camping-food-helper\.vercel\.app/.test(paidPlan),
+    '결제 웹훅은 운영 주소(Workers)로 등록해야 한다'
+  );
+
+  // 배포를 다시 만들 때를 대비한 308 리다이렉트는 그대로 둔다(대상은 운영 주소).
+  const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+  assert.equal(vercel.redirects[0].destination, 'https://camping-food-helper.luxrank.workers.dev/$1');
+});
