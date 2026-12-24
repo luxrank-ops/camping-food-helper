@@ -191,6 +191,8 @@
       + '<div class="cp-chips">' + chips + '</div>'
       + '<p class="cp-lead">칩을 누르면 쿠팡에서 그 카테고리 상품이 바로 나와요. 필요한 재료·장비를 그 자리에서 살 수 있어요.</p>'
       + winterHtml()
+      /* 상품 카드 바로 아래에도 대가성 문구를 둔다 — 검색 위젯이 느려도 카드와 문구가 함께 보이게 */
+      + noteHtml()
       + '<iframe class="cp-widget" title="쿠팡 상품 검색" loading="lazy" referrerpolicy="unsafe-url"'
       + ' src="' + esc(widgetUrl()) + '"></iframe>'
       + noteHtml()

@@ -2,7 +2,7 @@
 // - 화면(HTML): 네트워크 우선, 실패하면 마지막으로 받은 화면.
 // - 정적 자산(아이콘·스크립트·데이터): 캐시 우선 + 백그라운드 갱신.
 // - /api/* 와 다른 도메인 요청은 건드리지 않는다(개인 데이터·AI 호출은 캐시하지 않음).
-const VERSION = 'cfh-v2';
+const VERSION = 'cfh-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/favicon.png'];
 
 self.addEventListener('install', (event) => {
