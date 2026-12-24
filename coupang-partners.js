@@ -124,6 +124,8 @@
     '.cp-winter-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px}',
     '.cp-winter-head h3{margin:0;font-size:14px}',
     '.cp-winter-head span{font-size:11.5px;font-weight:700;color:var(--muted,#6b7280)}',
+    '.cp-winter-disc{margin:0 0 8px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.04);font-size:11px;line-height:1.45;color:var(--muted,#6b7280)}',
+    '.cp-winter-disc b{font-weight:800}',
     '.cp-winter-list{display:grid;grid-template-columns:1fr;gap:8px}',
     '@media(min-width:640px){.cp-winter-list{grid-template-columns:repeat(3,minmax(0,1fr))}}',
     '.cp-prod{display:block;padding:10px 11px;border-radius:10px;border:1px solid var(--line,#e5e7eb);background:var(--surface,#fff);color:inherit;text-decoration:none;word-break:keep-all}',
@@ -169,6 +171,7 @@
     }).join('');
     return '<div class="cp-winter" aria-label="겨울 차박 장비">'
       + '<div class="cp-winter-head"><h3>🧊 겨울 차박 장비</h3><span>상품명·가격은 확인 시점 기준</span></div>'
+      + '<p class="cp-winter-disc"><b>안내</b> · ' + esc(DISCLOSURE) + '</p>'
       + '<div class="cp-winter-list">' + cards + '</div>'
       + '<p class="cp-winter-foot">가격·배송·재고는 12/23~24 확인 시점 기준이며 쿠팡에서 달라질 수 있어요. 최종 배송 조건은 상품 페이지에서 확인하세요.</p>'
       + '</div>';
@@ -191,8 +194,6 @@
       + '<div class="cp-chips">' + chips + '</div>'
       + '<p class="cp-lead">칩을 누르면 쿠팡에서 그 카테고리 상품이 바로 나와요. 필요한 재료·장비를 그 자리에서 살 수 있어요.</p>'
       + winterHtml()
-      /* 상품 카드 바로 아래에도 대가성 문구를 둔다 — 검색 위젯이 느려도 카드와 문구가 함께 보이게 */
-      + noteHtml()
       + '<iframe class="cp-widget" title="쿠팡 상품 검색" loading="lazy" referrerpolicy="unsafe-url"'
       + ' src="' + esc(widgetUrl()) + '"></iframe>'
       + noteHtml()
