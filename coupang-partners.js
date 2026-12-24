@@ -33,6 +33,33 @@
     { key: 'cooler', emoji: '❄️', label: '쿨러·아이스박스', keywords: '캠핑 아이스박스 쿨러' }
   ];
 
+  /* 겨울 차박 장비 3종 — 쿠팡 파트너스 딥링크(AFFSDP)로 연결한다.
+   * 상품명·가격·배송은 2026-12-23~24 확인 시점 기준(쿠팡에서 달라질 수 있음).
+   * 각 링크의 subid 는 어느 앱·자리에서 눌렀는지 구분하는 꼬리표다. */
+  var WINTER_PICKS = [
+    {
+      key: 'mat', emoji: '🛏️', label: '차박 온열매트',
+      name: '웰피아 1난방 차박 캠핑매트 블랙 WA31 캠핑 온열매트 12V/50X140X두께1.5cm',
+      price: '34,960원', ship: '무료배송', checked: '12/23 확인',
+      desc: '12V 차량 전원 온열 차박매트(50×140×1.5cm) — 겨울 차박 바닥 냉기 차단',
+      url: 'https://link.coupang.com/re/AFFSDP?lptag=AF8608843&subid=camping-food-helper-winter-mat&pageKey=6805053026&itemId=16079866932&vendorItemId=83278427205'
+    },
+    {
+      key: 'co', emoji: '🚨', label: '일산화탄소 경보기',
+      name: '브리즈문 캠핑 캠가드 프로 휴대용 일산화탄소 경보기',
+      price: '35,800원', ship: '무료배송', checked: '12/23 확인',
+      desc: '캠핑용 휴대형 CO 경보기 — 차박·텐트에서 히터·버너 쓸 때 안전',
+      url: 'https://link.coupang.com/re/AFFSDP?lptag=AF8608843&subid=camping-food-helper-winter-co&pageKey=9748289569&itemId=29187073921&vendorItemId=96353299767'
+    },
+    {
+      key: 'vest', emoji: '🦺', label: '발열조끼',
+      name: '남성 발열조끼 20000mAh 배터리 포함 USB 충전식 16구역 3단 온도조절 KC인증 겨울 방한조끼 등산 스키 낚시 아웃도어',
+      price: '32,900원', ship: '로켓배송', checked: '12/24 확인',
+      desc: '20000mAh 보조배터리 포함·KC인증·16구역 3단 조절',
+      url: 'https://link.coupang.com/re/AFFSDP?lptag=AF8608843&subid=camping-food-helper-winter-vest&pageKey=9752734547&itemId=29202731972&vendorItemId=96123031621'
+    }
+  ];
+
   var override = window.CAMP_COUPANG || null;
   var CFG = {};
   for (var k in CONFIG) CFG[k] = CONFIG[k];
@@ -91,7 +118,22 @@
     '.cp-pick{display:block;padding:11px 12px;border-radius:12px;font-size:13.5px;font-weight:800;line-height:1.35;',
     'color:inherit;text-decoration:none;word-break:keep-all}',
     '.cp-pick.dish{background:linear-gradient(135deg,rgba(18,73,58,.1),rgba(224,93,56,.12));border:1px solid rgba(18,73,58,.22)}',
-    '.cp-pick.alt{background:var(--surface,#fff);border:1px solid var(--line,#e5e7eb);font-weight:700}'
+    '.cp-pick.alt{background:var(--surface,#fff);border:1px solid var(--line,#e5e7eb);font-weight:700}',
+    /* 겨울 차박 장비 3종 상품 카드 — 좁은 화면 1열, 넓은 화면 3열 */
+    '.cp-winter{margin:10px 0 12px;padding:10px 10px 6px;border-radius:12px;border:1px solid rgba(18,73,58,.18);background:rgba(18,73,58,.04)}',
+    '.cp-winter-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px}',
+    '.cp-winter-head h3{margin:0;font-size:14px}',
+    '.cp-winter-head span{font-size:11.5px;font-weight:700;color:var(--muted,#6b7280)}',
+    '.cp-winter-list{display:grid;grid-template-columns:1fr;gap:8px}',
+    '@media(min-width:640px){.cp-winter-list{grid-template-columns:repeat(3,minmax(0,1fr))}}',
+    '.cp-prod{display:block;padding:10px 11px;border-radius:10px;border:1px solid var(--line,#e5e7eb);background:var(--surface,#fff);color:inherit;text-decoration:none;word-break:keep-all}',
+    '.cp-prod:active{transform:scale(.99)}',
+    '.cp-prod-badge{display:inline-block;margin-bottom:4px;font-size:11.5px;font-weight:800;color:#12493a}',
+    '.cp-prod-name{display:block;font-size:13px;font-weight:800;line-height:1.35}',
+    '.cp-prod-meta{display:block;margin-top:4px;font-size:12.5px;font-weight:800;color:var(--muted,#6b7280)}',
+    '.cp-prod-meta b{color:#c2410c;font-weight:900}',
+    '.cp-prod-desc{display:block;margin-top:4px;font-size:12px;line-height:1.45;color:var(--muted,#6b7280)}',
+    '.cp-winter-foot{margin:8px 0 4px;font-size:11.5px;line-height:1.45;color:var(--muted,#6b7280)}'
   ].join('');
 
   function ensureStyle() {
@@ -115,7 +157,24 @@
       + '</section>';
   }
 
-  /* 메인 화면 상단 퀵 픽 — 카테고리 칩 4종 + 검색 위젯 + 공정위 문구.
+  /* 겨울 차박 장비 3종 카드. 대가성 문구는 이 블록을 감싸는 섹션의 noteHtml() 이 항상 함께 보여 준다. */
+  function winterHtml() {
+    var cards = WINTER_PICKS.map(function (p) {
+      return '<a class="cp-prod" data-a="cp-winter" data-key="' + esc(p.key) + '"'
+        + ' href="' + esc(p.url) + '" target="_blank" rel="sponsored noopener">'
+        + '<span class="cp-prod-badge" aria-hidden="true">' + p.emoji + ' ' + esc(p.label) + '</span>'
+        + '<strong class="cp-prod-name">' + esc(p.name) + '</strong>'
+        + '<span class="cp-prod-meta"><b>' + esc(p.price) + '</b> · ' + esc(p.ship) + ' · ' + esc(p.checked) + '</span>'
+        + '<span class="cp-prod-desc">' + esc(p.desc) + '</span></a>';
+    }).join('');
+    return '<div class="cp-winter" aria-label="겨울 차박 장비">'
+      + '<div class="cp-winter-head"><h3>🧊 겨울 차박 장비</h3><span>상품명·가격은 확인 시점 기준</span></div>'
+      + '<div class="cp-winter-list">' + cards + '</div>'
+      + '<p class="cp-winter-foot">가격·배송·재고는 12/23~24 확인 시점 기준이며 쿠팡에서 달라질 수 있어요. 최종 배송 조건은 상품 페이지에서 확인하세요.</p>'
+      + '</div>';
+  }
+
+  /* 메인 화면 상단 퀵 픽 — 카테고리 칩 4종 + 겨울 차박 장비 3종 + 검색 위젯 + 공정위 문구.
    * recView() 안에서 그대로 문자열로 붙는다(따로 마운트할 필요 없음). */
   function quickPickHtml() {
     if (!CFG.enabled) return '';
@@ -131,6 +190,7 @@
       + '<span class="cp-quick-sub">쿠팡에서 바로 확인</span></div>'
       + '<div class="cp-chips">' + chips + '</div>'
       + '<p class="cp-lead">칩을 누르면 쿠팡에서 그 카테고리 상품이 바로 나와요. 필요한 재료·장비를 그 자리에서 살 수 있어요.</p>'
+      + winterHtml()
       + '<iframe class="cp-widget" title="쿠팡 상품 검색" loading="lazy" referrerpolicy="unsafe-url"'
       + ' src="' + esc(widgetUrl()) + '"></iframe>'
       + noteHtml()
@@ -179,6 +239,8 @@
     config: CFG,
     disclosure: DISCLOSURE,
     quickPicks: QUICK_PICKS,
+    winterPicks: WINTER_PICKS,
+    winterHtml: winterHtml,
     searchUrl: searchUrl,
     quickPickHtml: quickPickHtml,
     resultHtml: resultHtml,
